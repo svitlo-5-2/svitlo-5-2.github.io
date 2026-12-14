@@ -165,10 +165,12 @@ mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
   const maybe = ranges.flatMap(r => r.b > 1440 ? [[r.a, 1440], [0, r.b - 1440]] : [[r.a, r.b]]).sort((x, y) => x[0] - y[0]);
   const inMaybe = t => maybe.some(([a, b]) => t >= a && t < b);
 
+  // Only use intervals belonging to the current calendar day in Kyiv.
+  const todayOutages = (date = today()) => T.sure.filter(s => s.date === date);
   // confirmed outages today, split into "sure" (inside schedule) and "extra" (schedule says light)
   const pieces = () => {
     const out = [];
-    for (const s of T.sure.filter(s => s.date === today())) {
+    for (const s of todayOutages()) {
       const a = toMin(s.from), b0 = toMin(s.to), b = b0 <= a ? 1440 : b0;
       const cuts = [a, b, ...maybe.flat().filter(x => x > a && x < b)].sort((x, y) => x - y);
       for (let i = 0; i < cuts.length - 1; i++) {
@@ -187,11 +189,15 @@ mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
   let refreshError = false;
   const safePost = url => /^https:\/\/t\.me\/yaroslavshanko\/\d+$/.test(url || '') ? url : 'https://t.me/s/yaroslavshanko';
   const renderTelegram = () => {
-    const L = T.latest;
+    const date = today();
+    const L = T.latest?.date === date ? T.latest : null;
+    const todays = todayOutages(date);
     const label = {outage:'Оголошено відключення',extend:'Продовження відключення',cancel:'Скасування відключення',restore:'Відновлення електропостачання'};
     tgc.innerHTML = L
       ? `<p><b>Останнє повідомлення про 5.2</b> (${esc(dmy(L.posted))}): ${esc(label[L.kind || 'outage'] || 'Повідомлення')}${L.date ? ' · ' + esc(L.date.split('-').reverse().join('.')) : ''}${L.from ? ' · з ' + esc(L.from) : ''}${L.to ? ' до ' + esc(L.to) : ''}.${L.applied === false ? ' Потрібна ручна перевірка.' : ''}</p><p class="small">«${esc(L.text)}» <a href="${esc(safePost(L.post))}" target="_blank" rel="noopener noreferrer">Відкрити допис</a></p>`
-      : '<p>За останні дні не знайдено повідомлень про підчергу 5.2.</p>';
+      : todays.length
+        ? `<p><b>Останнє повідомлення про 5.2</b> — оголошені відключення на сьогодні:</p><p class="small">${todays.map(s => `${esc(s.from)}–${esc(s.to)} <a href="${esc(safePost(s.post))}" target="_blank" rel="noopener noreferrer">Допис</a>`).join(' · ')}</p>`
+        : '<p><b>Останнє повідомлення про 5.2</b> — на сьогодні відсутні</p>';
     tgc.insertAdjacentHTML('beforeend', `<p class="small">Остання успішна перевірка Telegram: ${esc(dmy(T.checked))} (Київ). ${stale() ? '<b>Дані застаріли. Перевір канал вручну.</b>' : ''}${refreshError ? ' Не вдалося завантажити оновлення; показано останні доступні дані.' : ''}</p>`);
   };
 
@@ -236,7 +242,7 @@ mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
 
   let day = '', P = [];
   const tick = () => {
-    if (today() !== day) { day = today(); P = draw(); }
+    if (today() !== day) { day = today(); tip.hidden = true; P = draw(); }
     renderTelegram();
     const now = nowMin();
     for (const el of chart.querySelectorAll('.now')) el.style.left = (now / 14.4) + '%';
@@ -285,7 +291,11 @@ mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
   addEventListener('scroll', () => { tip.hidden = true; }, { passive: true });
 
   tick();
-  setInterval(tick, 30000);
+  const scheduleTick = () => setTimeout(() => {
+    tick();
+    scheduleTick();
+  }, 30000 - (Date.now() % 30000));
+  scheduleTick();
   let refreshing = false;
   async function refreshTelegram() {
     if (refreshing) return;
@@ -314,7 +324,7 @@ mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
   refreshTelegram();
   setInterval(refreshTelegram, 60000);
   document.addEventListener('visibilitychange', () => {
-    if (!document.hidden) refreshTelegram();
+    if (!document.hidden) { tick(); refreshTelegram(); }
   });
 
   let n = 0;
