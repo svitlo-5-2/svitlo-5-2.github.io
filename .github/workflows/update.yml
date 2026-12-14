@@ -1,0 +1,66 @@
+name: Update Telegram and deploy Pages
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '3,13,23,33,43,53 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: svitlo-pages
+  cancel-in-progress: false
+
+jobs:
+  update:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Test parser
+        run: python -m unittest -v test_parser
+      - name: Fetch Telegram
+        id: fetch
+        continue-on-error: true
+        run: python parser.py
+      - name: Save latest data
+        if: steps.fetch.outcome == 'success'
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add telegram.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update Telegram outage data"
+            git push origin HEAD:main
+          fi
+      - name: Prepare static site
+        run: |
+          mkdir -p _site
+          cp index.html _site/
+          python -c 'import json; d=json.load(open("telegram.json")); json.dump({k:d[k] for k in ("checked","channel","latest","sure")},open("_site/telegram.json","w"),ensure_ascii=False)'
+          touch _site/.nojekyll
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+      - uses: actions/deploy-pages@v4
+        id: deployment
+      - name: Report unavailable Telegram
+        if: steps.fetch.outcome == 'failure'
+        run: |
+          echo "::error::Telegram fetch failed; published last saved data, not a fresh update."
+          exit 1
