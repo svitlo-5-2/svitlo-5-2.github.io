@@ -127,7 +127,7 @@ mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
     <div class="legend" aria-hidden="true">
       <span title="Світло є: за графіком ГПВ відключення немає і Telegram нічого не повідомляв"><i style="background:var(--lit);box-shadow:inset 0 0 0 1px var(--off)"></i>світло є</span>
       <span title="Можливе відключення: так у графіку ГПВ, але в Telegram підтвердження не було"><i style="background:var(--maybe)"></i>можливе відключення (графік)</span>
-      <span title="Точно відключення: підтверджено дописом у Telegram-каналі, і це збігається з графіком"><i style="background:var(--sure)"></i>точно відключення (Telegram)</span>
+      <span title="Оголошене відключення: підтверджено дописом у Telegram-каналі, і це збігається з графіком"><i style="background:var(--sure)"></i>оголошене відключення (Telegram)</span>
       <span title="Позапланове відключення: за графіком світло мало бути, але Telegram повідомив про відключення"><i style="background:var(--extra)"></i>за графіком світло є, але Telegram каже, що немає</span>
       <span title="Синя лінія показує поточний час"><i style="background:var(--now);width:4px"></i><span id="nowtxt">зараз</span></span>
     </div>
@@ -146,13 +146,16 @@ mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
 <script>
 {
   const D = JSON.parse(document.getElementById('gpv').textContent);
-  const T = JSON.parse(document.getElementById('tg').textContent);
+  let T = JSON.parse(document.getElementById('tg').textContent);
   const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const pad = n => String(n).padStart(2, '0');
   const fmt = m => pad(Math.floor(m / 60) % 24) + ':' + pad(m % 60);
   const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
-  const today = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
-  const dmy = iso => { const d = new Date(iso); return pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + ' о ' + fmt(d.getHours() * 60 + d.getMinutes()); };
+  const kyiv = new Intl.DateTimeFormat('en-GB', {timeZone:'Europe/Kyiv', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hourCycle:'h23'});
+  const parts = (d = new Date()) => Object.fromEntries(kyiv.formatToParts(d).map(p => [p.type,p.value]));
+  const today = () => { const p = parts(); return p.year + '-' + p.month + '-' + p.day; };
+  const nowMin = () => { const p = parts(); return Number(p.hour)*60 + Number(p.minute); };
+  const dmy = iso => { if (!iso || !Number.isFinite(Date.parse(iso))) return 'невідомо'; const p = parts(new Date(iso)); return p.day + '.' + p.month + ' о ' + p.hour + ':' + p.minute; }; 
 
   // schedule (possible) as segments within one day
   const ranges = (D.time.match(/\d\d:\d\d-\d\d:\d\d/g) || []).map(r => {
@@ -179,11 +182,18 @@ mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
     return out;
   };
 
-  const L = T.latest;
   const tgc = document.getElementById('tgc');
-  tgc.innerHTML =
-    `<p><b>Останнє повідомлення про 5.2</b> (${esc(dmy(L.posted))}): відключення ${esc(L.date.split('-').reverse().slice(0, 2).join('.'))} з ${esc(L.from)} до ${esc(L.to)}.</p>
-     <p class="small">«${esc(L.text)}» <a href="${esc(L.post)}">Відкрити допис</a> · дані з каналу оновлено ${esc(dmy(T.checked))}</p>`;
+  const stale = () => !T.checked || Date.now() - Date.parse(T.checked) > 30*60000;
+  let refreshError = false;
+  const safePost = url => /^https:\/\/t\.me\/yaroslavshanko\/\d+$/.test(url || '') ? url : 'https://t.me/s/yaroslavshanko';
+  const renderTelegram = () => {
+    const L = T.latest;
+    const label = {outage:'Оголошено відключення',extend:'Продовження відключення',cancel:'Скасування відключення',restore:'Відновлення електропостачання'};
+    tgc.innerHTML = L
+      ? `<p><b>Останнє повідомлення про 5.2</b> (${esc(dmy(L.posted))}): ${esc(label[L.kind || 'outage'] || 'Повідомлення')}${L.date ? ' · ' + esc(L.date.split('-').reverse().join('.')) : ''}${L.from ? ' · з ' + esc(L.from) : ''}${L.to ? ' до ' + esc(L.to) : ''}.${L.applied === false ? ' Потрібна ручна перевірка.' : ''}</p><p class="small">«${esc(L.text)}» <a href="${esc(safePost(L.post))}" target="_blank" rel="noopener noreferrer">Відкрити допис</a></p>`
+      : '<p>За останні дні не знайдено повідомлень про підчергу 5.2.</p>';
+    tgc.insertAdjacentHTML('beforeend', `<p class="small">Остання успішна перевірка Telegram: ${esc(dmy(T.checked))} (Київ). ${stale() ? '<b>Дані застаріли. Перевір канал вручну.</b>' : ''}${refreshError ? ' Не вдалося завантажити оновлення; показано останні доступні дані.' : ''}</p>`);
+  };
 
   const chart = document.getElementById('chart');
   const ticks = [0, 3, 6, 9, 12, 15, 18, 21, 24];
@@ -191,10 +201,10 @@ mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
   const TIP = {
     on: ['Світло є', 'за графіком відключення немає'],
     maybe: ['Можливе відключення', 'за графіком ГПВ, підтвердження в Telegram не було'],
-    sure: ['Точно відключення', 'підтверджено в Telegram і збігається з графіком'],
+    sure: ['Оголошене відключення', 'підтверджено в Telegram і збігається з графіком'],
     extra: ['Позапланове відключення', 'за графіком світло мало бути, але Telegram повідомив про відключення']
   };
-  const KIND = { sure: ['var(--sure)', 'точно відключення'], extra: ['var(--extra)', 'позапланове, за графіком мало бути світло'] };
+  const KIND = { sure: ['var(--sure)', 'оголошене відключення'], extra: ['var(--extra)', 'позапланове, за графіком мало бути світло'] };
   const draw = () => {
     const P = pieces();
     chart.innerHTML =
@@ -215,20 +225,20 @@ mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
     const hit = P.find(p => now >= p.a && now < p.b);
     const nextP = P.filter(p => p.a > now).sort((x, y) => x.a - y.a)[0];
     const end = hit && P.filter(p => p.a >= hit.a).reduce((e, p) => p.a === e ? p.b : e, hit.b);
-    if (hit && hit.k === 'extra') return { k: 'extra', big: 'Світла немає', sub: 'Позапланово: за графіком світло мало бути, але Telegram повідомляє про відключення до ' + fmt(end % 1440) + '.' };
-    if (hit) return { k: 'sure', big: 'Світла немає', sub: 'Точно відключення до ' + fmt(end % 1440) + ' (за Telegram).' };
-    const ns = nextP ? 'Точне відключення о ' + fmt(nextP.a) + '. ' : '';
+    if (hit && hit.k === 'extra') return { k: 'extra', big: 'Оголошено відключення', sub: 'Позапланово: за графіком світло мало бути, але Telegram повідомляє про відключення до ' + fmt(end % 1440) + '.' };
+    if (hit) return { k: 'sure', big: 'Оголошено відключення', sub: 'Оголошене відключення до ' + fmt(end % 1440) + ' (за Telegram).' };
+    const ns = nextP ? 'Оголошене відключення о ' + fmt(nextP.a) + '. ' : '';
     const m = maybe.find(([a, b]) => now >= a && now < b);
     if (m) return { k: 'maybe', big: 'Можливе відключення', sub: 'За графіком до ' + fmt(m[1]) + ', підтвердження в Telegram немає. ' + ns };
     const nm = Math.min(...ranges.map(r => (r.a - now + 1440) % 1440));
-    return { k: 'on', big: 'Світло є', sub: ns + 'Можливе відключення о ' + fmt((now + nm) % 1440) + '.' };
+    return { k: 'on', big: 'За графіком світло є', sub: ns + 'Можливе відключення о ' + fmt((now + nm) % 1440) + '.' };
   };
 
   let day = '', P = [];
   const tick = () => {
     if (today() !== day) { day = today(); P = draw(); }
-    const d = new Date();
-    const now = d.getHours() * 60 + d.getMinutes();
+    renderTelegram();
+    const now = nowMin();
     for (const el of chart.querySelectorAll('.now')) el.style.left = (now / 14.4) + '%';
     document.getElementById('nowtxt').textContent = 'зараз ' + fmt(now);
     const s = state(now, P);
@@ -236,7 +246,7 @@ mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
     document.getElementById('bulb').textContent = s.k === 'on' ? '✓' : s.k === 'maybe' ? '?' : '✕';
     document.getElementById('big').textContent = s.big;
     document.getElementById('sub2').textContent = 'Черга 5.2 · ' + s.sub;
-    chart.querySelector('[data-me]').textContent = s.k === 'on' ? 'світло є' : s.k === 'maybe' ? 'можливе відключення' : s.k === 'extra' ? 'позапланово без світла' : 'точно без світла';
+    chart.querySelector('[data-me]').textContent = s.k === 'on' ? 'світло є' : s.k === 'maybe' ? 'можливе відключення' : s.k === 'extra' ? 'позапланово без світла' : 'оголошено відключення';
   };
   const modeBtn = document.getElementById('mode');
   const setMode = m => {
@@ -261,7 +271,7 @@ mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
     let a = t, b = t + 1;
     while (a > 0 && kindAt(a - 1) === k) a--;
     while (b < 1440 && kindAt(b) === k) b++;
-    const d = new Date(), now = d.getHours() * 60 + d.getMinutes();
+    const now = nowMin();
     const nearNow = Math.abs(t - now) <= Math.max(8, 1440 * 6 / r.width);
     tip.innerHTML = `<b>${esc(TIP[k][0])}</b>${esc(fmt(a))}–${esc(fmt(b))} · ${esc(TIP[k][1])}<small>${nearNow ? 'Синя лінія: зараз ' + esc(fmt(now)) : 'Під курсором ' + esc(fmt(t))}</small>`;
     tip.hidden = false;
@@ -276,6 +286,36 @@ mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
 
   tick();
   setInterval(tick, 30000);
+  let refreshing = false;
+  async function refreshTelegram() {
+    if (refreshing) return;
+    refreshing = true;
+    try {
+      const response = await fetch('./telegram.json?v=' + Date.now(), {cache: 'no-store'});
+      if (!response.ok) throw new Error('HTTP ' + response.status);
+      const data = await response.json();
+      if (!Array.isArray(data.sure) || !Number.isFinite(Date.parse(data.checked)) ||
+          !data.sure.every(s => /^\d{4}-\d{2}-\d{2}$/.test(s.date) &&
+            /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(s.from) &&
+            /^(?:(?:[01]\d|2[0-3]):[0-5]\d|24:00)$/.test(s.to))) throw new Error('Некоректний JSON');
+      if (Date.parse(data.checked) >= Date.parse(T.checked)) {
+        T = data;
+        day = '';
+      }
+      refreshError = false;
+    } catch (e) {
+      refreshError = true;
+      console.warn('Telegram:', e);
+    } finally {
+      refreshing = false;
+      tick();
+    }
+  }
+  refreshTelegram();
+  setInterval(refreshTelegram, 60000);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) refreshTelegram();
+  });
 
   let n = 0;
   document.getElementById('addr').innerHTML = D.blocks.map(b =>
@@ -286,7 +326,7 @@ mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
   document.getElementById('gen').textContent = 'Графік ГПВ від ' + D.generated;
   document.getElementById('notes').innerHTML = (D.star ? D.notes : D.notes.slice(1)).map((t, i) =>
     `<p>${D.star && i === 0 ? '<b>(*)</b> ' : ''}${esc(t.replace(/\s+,/g, ',').replace(/\s{2,}/g, ' '))}</p>`).join('') +
-    `<p class="small">Графік узято з таблиці ГПВ; підтвердження відключень з каналу <a href="${esc(T.channel)}">t.me/s/yaroslavshanko</a>.</p>`;
+    `<p class="small">Графік ГПВ збережено з початкового файлу; він не оновлюється автоматично. Стан розраховано за графіком і повідомленнями, це не фактичне вимірювання наявності світла. Повідомлення з каналу <a href="${esc(T.channel)}">t.me/s/yaroslavshanko</a>.</p>`;
 }
 </script>
 </body>
