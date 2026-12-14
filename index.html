@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Чи є світло: черга 5.2</title>
+<meta name="claude:search" content="Особиста сторінка статусу електроенергії для підчерги 5.2 у Херсоні: великий напис, чи є світло зараз, і 24-годинна шкала. Сірим позначено можливі відключення за графіком ГПВ, чорним підтверджені відключення з повідомлень Telegram-каналу, червоним позапланові, коли за графіком світло мало бути. Схоже на табло відключень або графік погодинних відключень.">
+<script>try{document.documentElement.dataset.mode=localStorage.getItem('svitlo-mode')||'light'}catch(e){document.documentElement.dataset.mode='light'}</script>
+<script id="tg" type="application/json">{"checked":"2026-12-14T10:10:00Z","channel":"https://t.me/s/yaroslavshanko","latest":{"post":"https://t.me/yaroslavshanko/8494","posted":"2026-12-14T09:08:21Z","date":"2026-12-14","from":"11:30","to":"14:30","text":"За інформацією АТ \"Херсонобленерго\" сьогодні, 14.12, планується відключення електроенергії черги 2 (підчерга 2.3) та черги 5 (підчерга 5.2). Орієнтовний час відключення: з 11:30 до 14:30."},"sure":[{"date":"2026-12-13","from":"15:45","to":"18:00","post":"https://t.me/yaroslavshanko/8474"},{"date":"2026-12-13","from":"18:30","to":"20:00","post":"https://t.me/yaroslavshanko/8478"},{"date":"2026-12-14","from":"11:30","to":"14:30","post":"https://t.me/yaroslavshanko/8494"}]}</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday public notice: calm, exact, readable at a glance
+   IDEA a utility's printed outage timetable: a 24-hour clock strip per queue, lit when power is on
+   PICTURE five 24-hour tracks, outage hours dark, light hours yellow, a red "now" line across all
+   COLOUR white ground, ink, electric yellow for light, near-black for outage, red for now
+   TYPE Onest 800 display + Onest text (Cyrillic)
+   LAYOUT yellow band: title, then the full-width clock strip; sticky search; queues as hanging times + street columns; phone stacks */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0e1116);--ink:light-dark(#15171b,#eceef2);--mut:light-dark(#5a606b,#a2a9b5);--rule:light-dark(#e2e4e8,#262b34);--sun:light-dark(#ffd84a,#1d1a0b);--lit:light-dark(#fff6c9,#4a4012);--off:light-dark(#16181d,#000000);--now:light-dark(#d7261e,#ff5a4e);--mark:light-dark(#ffe680,#6b5a10);--tint:light-dark(#fbf7e6,#15171c);--maybe:light-dark(#a3a8b0,#555b66);--sure:light-dark(#000000,#000000)}
+.off{background:var(--maybe)!important}
+.sure{position:absolute;top:0;bottom:0;background:var(--sure);z-index:1}
+.me .track{height:54px;box-shadow:inset 0 0 0 2px var(--off)}
+.me .lab b{font-size:20px}
+.hero{display:grid;grid-template-columns:auto minmax(0,1fr);gap:8px 22px;align-items:center;margin:0 0 26px}
+.bulb{width:clamp(72px,12vw,120px);height:clamp(72px,12vw,120px);border-radius:50%;display:grid;place-items:center;font-size:clamp(40px,7vw,68px);font-weight:800;border:4px solid var(--off)}
+.st-on .bulb{background:#fff;color:#15171b}
+.st-maybe .bulb{background:var(--maybe);color:#15171b}
+.st-sure .bulb{background:#000;color:#fff;border-color:#000}
+.big{font-size:clamp(30px,5.4vw,56px);line-height:1.02;font-weight:800;letter-spacing:-.02em;margin:0}
+.sub2{margin:6px 0 0;font-size:18px;font-weight:500}
+.tgc{grid-column:1/-1;background:var(--bg);border-radius:10px;padding:12px 16px;font-size:15px;border-left:6px solid var(--sure)}
+.tgc p{margin:0 0 4px}.tgc .small{font-size:13px;color:var(--mut);margin:0}
+.tgc a{color:inherit;font-weight:700}
+:root{--extra:light-dark(#e01b12,#ff4136);--now:light-dark(#1f5fe0,#6ea0ff)}
+.extra{position:absolute;top:0;bottom:0;background:var(--extra);z-index:1}
+.st-extra .bulb{background:var(--extra);color:#fff;border-color:var(--extra)}
+.tgc.ex{border-left-color:var(--extra)}
+.slots{display:flex;flex-wrap:wrap;gap:8px 10px;margin:14px 0 0;padding:0;list-style:none;font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
+.slots li{padding:6px 12px;border-radius:8px;background:var(--bg)}
+.slots li i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px;vertical-align:-1px}
+.slots li small{font-weight:500;color:var(--mut);margin-left:6px}
+details.addr summary{cursor:pointer;font-weight:800;font-size:20px;min-height:44px;display:flex;align-items:center}
+details.addr summary:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+:root[data-mode=light]{color-scheme:light}
+:root[data-mode=dark]{color-scheme:dark}
+.topline{display:flex;justify-content:space-between;align-items:center;gap:10px 16px;flex-wrap:wrap;margin:0 0 10px}
+.topline .gen{margin:0}
+.mode{font:inherit;font-size:15px;font-weight:700;min-height:44px;padding:8px 16px;border-radius:10px;border:2px solid var(--ink);background:var(--bg);color:var(--ink);cursor:pointer}
+.mode:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.me .track{cursor:crosshair;touch-action:pan-y}
+.legend span[title],.slots li{cursor:help}
+.tip{position:fixed;z-index:20;pointer-events:none;background:var(--ink);color:var(--bg);font-size:14px;line-height:1.4;padding:8px 11px;border-radius:8px;max-width:280px;box-shadow:0 6px 18px rgba(0,0,0,.28)}
+.tip b{display:block;font-size:15px}
+.tip small{display:block;font-size:13px;opacity:.85}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:84px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Onest,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,52px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{background:var(--sun)}
+.gen{margin:0 0 10px;font-size:14px;font-weight:500}
+h1{font-size:clamp(32px,5vw,50px);line-height:1.05;letter-spacing:-.02em;margin:0 0 6px;font-weight:800;text-wrap:balance}
+.lede{margin:0 0 26px;color:var(--ink);max-width:62ch}
+.chart{display:grid;gap:8px}
+.row{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr);gap:14px;align-items:center;color:inherit;text-decoration:none;border-radius:8px}
+.row:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.lab b{display:block;font-size:17px}
+.lab small{display:block;font-size:13px;line-height:1.3;color:var(--ink);opacity:.82}
+.track{position:relative;height:38px;background:var(--lit);border-radius:6px;overflow:hidden;box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--off) 18%,transparent)}
+.off{position:absolute;top:0;bottom:0;background:var(--off)}
+.now{position:absolute;top:-2px;bottom:-2px;width:3px;margin-left:-1.5px;background:var(--now);z-index:2}
+.row:hover .track{box-shadow:inset 0 0 0 2px var(--off)}
+.ticks .track{height:20px;background:none;box-shadow:none;overflow:visible}
+.ticks i{position:absolute;top:0;transform:translateX(-50%);font-style:normal;font-size:13px;font-variant-numeric:tabular-nums}
+.ticks i:first-child{transform:none}.ticks i:last-child{transform:translateX(-100%)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 20px;margin-top:16px;font-size:14px}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.legend i{display:inline-block;width:22px;height:12px;border-radius:3px}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule);padding:12px max(5vw,16px)}
+.bar .wrap{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+.search{position:relative;flex:1 1 320px}
+.search input{width:100%;font:inherit;font-size:16px;padding:11px 44px 11px 14px;border:2px solid var(--ink);border-radius:10px;background:var(--bg);color:var(--ink);min-height:48px}
+.search input:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.search input::-webkit-search-cancel-button{display:none}
+.clear{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:40px;height:40px;border:0;background:none;color:var(--ink);font-size:22px;border-radius:8px;cursor:pointer}
+.clear:focus-visible{outline:2px solid var(--ink)}
+.found{font-size:15px;color:var(--mut);flex:1 1 260px}
+.found a{color:var(--ink);font-weight:700;white-space:nowrap}
+.q{display:grid;grid-template-columns:minmax(0,13em) minmax(0,1fr);gap:clamp(16px,3vw,40px);padding-block:30px;border-top:2px solid var(--ink)}
+.q:first-child{border-top:0}
+.qh{align-self:start;position:sticky;top:96px}
+.qh h2{margin:0;font-size:clamp(28px,4vw,40px);line-height:1.05;letter-spacing:-.02em;font-weight:800}
+.times{list-style:none;margin:10px 0 0;padding:0;font-size:21px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.45}
+.times li{white-space:nowrap}
+.star{font-size:13px;color:var(--mut);margin-top:6px}
+.sub{padding-bottom:18px}
+.sub+.sub{border-top:1px solid var(--rule);padding-top:18px}
+.sub h3{margin:0 0 6px;font-size:21px;font-weight:800}
+.sub h3 span{font-weight:500;font-size:14px;color:var(--mut);margin-left:8px}
+.dist{margin:12px 0 6px;font-size:15px;font-weight:700;color:var(--mut)}
+ul.st{columns:17em;column-gap:28px;list-style:none;margin:0;padding:0;font-size:15px;line-height:1.45}
+ul.st li{break-inside:avoid;padding:1px 0 1px 10px;text-indent:-10px}
+ul.st li.v{font-weight:700;padding-top:6px;break-after:avoid}
+mark{background:var(--mark);color:inherit;border-radius:2px;padding:0 1px}
+.empty{padding:40px 0;font-size:17px}
+.notes{background:var(--tint);border-top:1px solid var(--rule)}
+.notes p{margin:0 0 10px;max-width:80ch}
+.notes .small{font-size:13px;color:var(--mut)}
+@media(max-width:720px){.row{grid-template-columns:minmax(0,8.5em) minmax(0,1fr);gap:10px}.q{grid-template-columns:minmax(0,1fr)}.qh{position:static}.times{display:flex;flex-wrap:wrap;gap:0 16px;font-size:18px}}
+@media(max-width:520px){.ticks i:nth-child(even){display:none}.lab b{font-size:15px}.track{height:32px}}
+@media(prefers-reduced-motion:no-preference){.now{transition:left .6s ease}}
+</style>
+</head>
+<body>
+<header class="top band">
+  <div class="wrap">
+    <div class="topline"><p class="gen" id="gen"></p><button class="mode" id="mode" type="button">Темна тема</button></div>
+    <div class="hero" id="hero" aria-live="polite">
+      <div class="bulb" id="bulb" aria-hidden="true"></div>
+      <div><h1 class="big" id="big">Черга 5.2</h1><p class="sub2" id="sub2"></p></div>
+      <div class="tgc" id="tgc"></div>
+    </div>
+    <div class="chart" id="chart" aria-label="Відключення підчерги 5.2 сьогодні"></div>
+    <div class="legend" aria-hidden="true">
+      <span title="Світло є: за графіком ГПВ відключення немає і Telegram нічого не повідомляв"><i style="background:var(--lit);box-shadow:inset 0 0 0 1px var(--off)"></i>світло є</span>
+      <span title="Можливе відключення: так у графіку ГПВ, але в Telegram підтвердження не було"><i style="background:var(--maybe)"></i>можливе відключення (графік)</span>
+      <span title="Точно відключення: підтверджено дописом у Telegram-каналі, і це збігається з графіком"><i style="background:var(--sure)"></i>точно відключення (Telegram)</span>
+      <span title="Позапланове відключення: за графіком світло мало бути, але Telegram повідомив про відключення"><i style="background:var(--extra)"></i>за графіком світло є, але Telegram каже, що немає</span>
+      <span title="Синя лінія показує поточний час"><i style="background:var(--now);width:4px"></i><span id="nowtxt">зараз</span></span>
+    </div>
+    <ul class="slots" id="slots"></ul>
+  </div>
+</header>
+<main class="band">
+  <div class="wrap">
+    <details class="addr"><summary id="addrsum">Адреси підчерги 5.2</summary><div id="addr"></div></details>
+  </div>
+</main>
+<footer class="notes band">
+  <div class="wrap" id="notes"></div>
+</footer>
+<script id="gpv" type="application/json">{"time": "03:00-06:00 09:00-12:00 15:00-18:00 21:00-00:00", "star": true, "notes": ["ПОВІДОМЛЯЄМО: час відключення та обсяг відключення ,встановлений відповідно черги , остаточно застосовується Диспетчером АТ Херсонобленерго в залежності від стану електричних мереж.", "Детальну інформацію щодо обсягу та часу  відключення  можливо отримати за тел. 480-620 , 480-606 CALL-центр"], "generated": "4 грудня 2026 о 01:52", "blocks": [{"d": "район Автовокзалу", "g": [{"v": null, "s": ["200-річчя Херсона 2, 10-12", "200-річчя Херсона 3-7:1", "Добролюбова 1", "Добролюбова 3-14", "Кутузова 2-8", "Національної Гвардії України (Сенявіна) 26", "Паровозний 3-11/1", "Патона 6/1, 8/2-15/5, 18-26, 29", "Полковника Кедровського(Будьоного) 8, 12-12А", "проїзд Патона/Таврійський проїзд 15/5", "Рєпіна 5", "Сенявіна Адмірала 26, 50-84/1", "Сенявіна/Сурікова 78/1", "Станіславського 3-4, 10", "Сторчеуса Руслана (Кольцова) 28-44, 46, 47А, 50", "Таврійський 3-20", "Шота Руставелі 9-26", "ШульцаМихайла(Зрошувальний) 2-17, 19-23, 25-33", "Шухевича Романа (Кутузова) 4"]}]}, {"d": "Центр, Забалка", "g": [{"v": null, "s": ["Богородицька(Червонофлотська) 2-40А, 43А, 54, 95А, 101", "Віктора Гошкевича(Дзержинського) 1-45", "Воронцовська(Комунарів) 1-13", "(Гецька) 46", "Гімназична(Червоностудентська) 9", "ГНСК", "Гоголя 4-11", "Грецька (Леніна) 25-29, 42-52", "Жовтневої революції (Рішельєвська) 1-19", "Йосипа Пачоського (Спартаківський) 2-18", "Леніна 2-40, 42, 46, 48-50, 52-60", "Лісова(Лісна) 2", "Лісова(Лісна) 2, 6, 10", "Михайлівська (Петренка) 4-76/74", "Перекопська 8А", "Пилипа Орлика(Січня9) 7-12, 16-18, 27-27А, 37", "Портовий 1-5", "Потьомкінська(МарксаК ) 4-17", "Санаторний 8, 9-14", "Сестер Гозадінових(Любарської) 4-20", "Соборна (Леніна) 2-30", "Соборна(Леніна) 30", "Старообрядницька(Комсомольська) 3-23, 25", "Суворова 1-10Б, 19-22, 51/17", "Театральна(Горького) 1-14А, 20-корп. прим.2, 22-24, 26", "Торгова(Січня21) 6-18", "Успенський (Спартаківський) 2А-17", "Ушакова 12"]}]}]}</script>
+<script>
+{
+  const D = JSON.parse(document.getElementById('gpv').textContent);
+  const T = JSON.parse(document.getElementById('tg').textContent);
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const pad = n => String(n).padStart(2, '0');
+  const fmt = m => pad(Math.floor(m / 60) % 24) + ':' + pad(m % 60);
+  const toMin = t => { const [h, m] = t.split(':').map(Number); return h * 60 + m; };
+  const today = () => { const d = new Date(); return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()); };
+  const dmy = iso => { const d = new Date(iso); return pad(d.getDate()) + '.' + pad(d.getMonth() + 1) + ' о ' + fmt(d.getHours() * 60 + d.getMinutes()); };
+
+  // schedule (possible) as segments within one day
+  const ranges = (D.time.match(/\d\d:\d\d-\d\d:\d\d/g) || []).map(r => {
+    const [a, b0] = r.split('-').map(toMin);
+    return { a, b: b0 <= a ? b0 + 1440 : b0 };
+  });
+  const maybe = ranges.flatMap(r => r.b > 1440 ? [[r.a, 1440], [0, r.b - 1440]] : [[r.a, r.b]]).sort((x, y) => x[0] - y[0]);
+  const inMaybe = t => maybe.some(([a, b]) => t >= a && t < b);
+
+  // confirmed outages today, split into "sure" (inside schedule) and "extra" (schedule says light)
+  const pieces = () => {
+    const out = [];
+    for (const s of T.sure.filter(s => s.date === today())) {
+      const a = toMin(s.from), b0 = toMin(s.to), b = b0 <= a ? 1440 : b0;
+      const cuts = [a, b, ...maybe.flat().filter(x => x > a && x < b)].sort((x, y) => x - y);
+      for (let i = 0; i < cuts.length - 1; i++) {
+        if (cuts[i] === cuts[i + 1]) continue;
+        const k = inMaybe(cuts[i]) ? 'sure' : 'extra';
+        const last = out[out.length - 1];
+        if (last && last.k === k && last.b === cuts[i]) last.b = cuts[i + 1];
+        else out.push({ a: cuts[i], b: cuts[i + 1], k });
+      }
+    }
+    return out;
+  };
+
+  const L = T.latest;
+  const tgc = document.getElementById('tgc');
+  tgc.innerHTML =
+    `<p><b>Останнє повідомлення про 5.2</b> (${esc(dmy(L.posted))}): відключення ${esc(L.date.split('-').reverse().slice(0, 2).join('.'))} з ${esc(L.from)} до ${esc(L.to)}.</p>
+     <p class="small">«${esc(L.text)}» <a href="${esc(L.post)}">Відкрити допис</a> · дані з каналу оновлено ${esc(dmy(T.checked))}</p>`;
+
+  const chart = document.getElementById('chart');
+  const ticks = [0, 3, 6, 9, 12, 15, 18, 21, 24];
+  const seg = (cls, a, b) => `<span class="${cls}" style="left:${a / 14.4}%;width:${(b - a) / 14.4}%"></span>`;
+  const TIP = {
+    on: ['Світло є', 'за графіком відключення немає'],
+    maybe: ['Можливе відключення', 'за графіком ГПВ, підтвердження в Telegram не було'],
+    sure: ['Точно відключення', 'підтверджено в Telegram і збігається з графіком'],
+    extra: ['Позапланове відключення', 'за графіком світло мало бути, але Telegram повідомив про відключення']
+  };
+  const KIND = { sure: ['var(--sure)', 'точно відключення'], extra: ['var(--extra)', 'позапланове, за графіком мало бути світло'] };
+  const draw = () => {
+    const P = pieces();
+    chart.innerHTML =
+      `<div class="row ticks" aria-hidden="true"><span></span><div class="track">${ticks.map(h => `<i style="left:${h / 24 * 100}%">${h}</i>`).join('')}</div></div>
+       <div class="row me"><span class="lab"><b>Черга 5.2</b><small data-me></small></span>
+       <div class="track" role="img" aria-label="Підчерга 5.2 сьогодні">
+         ${maybe.map(([a, b]) => seg('off', a, b)).join('')}
+         ${P.map(p => seg(p.k, p.a, p.b)).join('')}
+         <span class="now"></span></div></div>`;
+    document.getElementById('slots').innerHTML =
+      maybe.map(([a, b]) => `<li title="${esc(TIP.maybe[1])}"><i style="background:var(--maybe)"></i>${fmt(a)}–${fmt(b)}<small>можливе</small></li>`).join('') +
+      P.map(p => `<li title="${esc(TIP[p.k][1])}"><i style="background:${KIND[p.k][0]}"></i>${fmt(p.a)}–${fmt(p.b)}<small>${KIND[p.k][1]}</small></li>`).join('');
+    tgc.classList.toggle('ex', P.some(p => p.k === 'extra'));
+    return P;
+  };
+
+  const state = (now, P) => {
+    const hit = P.find(p => now >= p.a && now < p.b);
+    const nextP = P.filter(p => p.a > now).sort((x, y) => x.a - y.a)[0];
+    const end = hit && P.filter(p => p.a >= hit.a).reduce((e, p) => p.a === e ? p.b : e, hit.b);
+    if (hit && hit.k === 'extra') return { k: 'extra', big: 'Світла немає', sub: 'Позапланово: за графіком світло мало бути, але Telegram повідомляє про відключення до ' + fmt(end % 1440) + '.' };
+    if (hit) return { k: 'sure', big: 'Світла немає', sub: 'Точно відключення до ' + fmt(end % 1440) + ' (за Telegram).' };
+    const ns = nextP ? 'Точне відключення о ' + fmt(nextP.a) + '. ' : '';
+    const m = maybe.find(([a, b]) => now >= a && now < b);
+    if (m) return { k: 'maybe', big: 'Можливе відключення', sub: 'За графіком до ' + fmt(m[1]) + ', підтвердження в Telegram немає. ' + ns };
+    const nm = Math.min(...ranges.map(r => (r.a - now + 1440) % 1440));
+    return { k: 'on', big: 'Світло є', sub: ns + 'Можливе відключення о ' + fmt((now + nm) % 1440) + '.' };
+  };
+
+  let day = '', P = [];
+  const tick = () => {
+    if (today() !== day) { day = today(); P = draw(); }
+    const d = new Date();
+    const now = d.getHours() * 60 + d.getMinutes();
+    for (const el of chart.querySelectorAll('.now')) el.style.left = (now / 14.4) + '%';
+    document.getElementById('nowtxt').textContent = 'зараз ' + fmt(now);
+    const s = state(now, P);
+    document.getElementById('hero').className = 'hero st-' + s.k;
+    document.getElementById('bulb').textContent = s.k === 'on' ? '✓' : s.k === 'maybe' ? '?' : '✕';
+    document.getElementById('big').textContent = s.big;
+    document.getElementById('sub2').textContent = 'Черга 5.2 · ' + s.sub;
+    chart.querySelector('[data-me]').textContent = s.k === 'on' ? 'світло є' : s.k === 'maybe' ? 'можливе відключення' : s.k === 'extra' ? 'позапланово без світла' : 'точно без світла';
+  };
+  const modeBtn = document.getElementById('mode');
+  const setMode = m => {
+    document.documentElement.dataset.mode = m;
+    modeBtn.textContent = m === 'dark' ? 'Світла тема' : 'Темна тема';
+    modeBtn.setAttribute('aria-label', m === 'dark' ? 'Увімкнути світлу тему' : 'Увімкнути темну тему');
+    try { localStorage.setItem('svitlo-mode', m); } catch (e) {}
+  };
+  setMode(document.documentElement.dataset.mode === 'dark' ? 'dark' : 'light');
+  modeBtn.addEventListener('click', () => setMode(document.documentElement.dataset.mode === 'dark' ? 'light' : 'dark'));
+
+  const tip = document.createElement('div');
+  tip.className = 'tip'; tip.setAttribute('role', 'tooltip'); tip.hidden = true;
+  document.body.appendChild(tip);
+  const kindAt = t => { const p = P.find(p => t >= p.a && t < p.b); return p ? p.k : inMaybe(t) ? 'maybe' : 'on'; };
+  const showTip = e => {
+    const tr = e.target.closest('.me .track');
+    if (!tr) { tip.hidden = true; return; }
+    const r = tr.getBoundingClientRect();
+    const t = Math.min(1439, Math.max(0, Math.floor((e.clientX - r.left) / r.width * 1440)));
+    const k = kindAt(t);
+    let a = t, b = t + 1;
+    while (a > 0 && kindAt(a - 1) === k) a--;
+    while (b < 1440 && kindAt(b) === k) b++;
+    const d = new Date(), now = d.getHours() * 60 + d.getMinutes();
+    const nearNow = Math.abs(t - now) <= Math.max(8, 1440 * 6 / r.width);
+    tip.innerHTML = `<b>${esc(TIP[k][0])}</b>${esc(fmt(a))}–${esc(fmt(b))} · ${esc(TIP[k][1])}<small>${nearNow ? 'Синя лінія: зараз ' + esc(fmt(now)) : 'Під курсором ' + esc(fmt(t))}</small>`;
+    tip.hidden = false;
+    const w = tip.offsetWidth, h = tip.offsetHeight;
+    tip.style.left = Math.max(8, Math.min(innerWidth - w - 8, e.clientX - w / 2)) + 'px';
+    tip.style.top = (r.top - h - 10 > 8 ? r.top - h - 10 : r.bottom + 10) + 'px';
+  };
+  chart.addEventListener('pointermove', showTip);
+  chart.addEventListener('pointerdown', showTip);
+  chart.addEventListener('pointerleave', () => { tip.hidden = true; });
+  addEventListener('scroll', () => { tip.hidden = true; }, { passive: true });
+
+  tick();
+  setInterval(tick, 30000);
+
+  let n = 0;
+  document.getElementById('addr').innerHTML = D.blocks.map(b =>
+    (b.d ? `<p class="dist">${esc(b.d)}</p>` : '') + `<ul class="st">${b.g.map(g =>
+      (g.v ? `<li class="v">${esc(g.v)}:</li>` : '') + g.s.map(x => (n++, `<li>${esc(x)}</li>`)).join('')).join('')}</ul>`).join('');
+  document.getElementById('addrsum').textContent = 'Адреси підчерги 5.2 (' + n + ')';
+
+  document.getElementById('gen').textContent = 'Графік ГПВ від ' + D.generated;
+  document.getElementById('notes').innerHTML = (D.star ? D.notes : D.notes.slice(1)).map((t, i) =>
+    `<p>${D.star && i === 0 ? '<b>(*)</b> ' : ''}${esc(t.replace(/\s+,/g, ',').replace(/\s{2,}/g, ' '))}</p>`).join('') +
+    `<p class="small">Графік узято з таблиці ГПВ; підтвердження відключень з каналу <a href="${esc(T.channel)}">t.me/s/yaroslavshanko</a>.</p>`;
+}
+</script>
+</body>
+</html>
