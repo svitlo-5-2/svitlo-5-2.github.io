@@ -3,8 +3,6 @@ name: Update Telegram and deploy Pages
 on:
   push:
     branches: [main]
-  schedule:
-    - cron: '7,17,27,37,47,57 * * * *'
   workflow_dispatch:
 
 permissions:
