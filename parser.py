@@ -15,6 +15,7 @@ URL = f'https://t.me/s/{CHANNEL}'
 KYIV = ZoneInfo('Europe/Kyiv')
 PATH = Path(__file__).with_name('telegram.json')
 KEEP_DAYS = 7
+TARGETS = tuple(str(q) for q in range(1,7)) + tuple(f'{q}.{sub}' for q in range(1,7) for sub in range(1,5 if q==4 else 4))
 MAX_PAGES = 30
 
 class TelegramHTML(HTMLParser):
@@ -83,7 +84,7 @@ def collect(old, now):
     # Check recent pages plus catch up if a run was missed. Keep edited posts by ID.
     cutoff = now.date() - timedelta(days=KEEP_DAYS)
     known = {p['id']: p for p in old.get('posts', [])}
-    last = old.get('last_seen_id', 0)
+    last = old.get('last_seen_id', 0) if old.get('schema') == 2 else 0
     # Today and yesterday on the initial run; catch up after missed runs within retention.
     recent = now.date() - timedelta(days=1)
     before = None
@@ -107,7 +108,7 @@ def collect(old, now):
     if not complete:
         raise ValueError('Page limit reached before catching up; previous data preserved')
     known.update(seen)
-    return sorted((p for p in known.values() if posted(p).date() >= cutoff and POWER.search(p['text']) and (matches_queue(normalize(p['text'])) or any(matches_queue(l) for l in normalize(p['text']).splitlines()))), key=lambda p:p['id']), max(last, max(seen))
+    return sorted((p for p in known.values() if posted(p).date() >= cutoff and POWER.search(p['text']) and QUEUE.search(normalize(p['text']))), key=lambda p:p['id']), max(last, max(seen))
 
 NUM = r'[1-6](?:[.,][1-9])?(?!\d|[.,]\d|:\d)'
 SEP = r'(?:\s*[,;/]\s*|\s+(?:та|і|й|або)\s+)'
@@ -131,25 +132,28 @@ def normalize(text):
 def numbers(s):
     return [m.group().replace(',', '.') for m in re.finditer(NUM, s)]
 
-def matches_queue(text):
-    # Explicit subqueues override a generic queue 5 mention in the same scope.
+def matches_queue(text, target='5.2'):
+    """A generic parent applies to each of its subqueues; explicit subqueues
+    constrain that parent. A parent-only view never marks partial outages
+    as affecting the entire parent."""
+    parent = target.split('.')[0]
     generic = False
     explicit = set()
     for m in QUEUE.finditer(text):
         nums = numbers(m['nums'])
         if m['kind'].startswith('під'):
-            explicit.update(n for n in nums if n.startswith('5.'))
+            explicit.update(n for n in nums if n.startswith(parent + '.'))
             continue
-        explicit.update(n for n in nums if n.startswith('5.'))
+        explicit.update(n for n in nums if n.startswith(parent + '.'))
         subs = set(numbers(m['sub'] or ''))
-        # Also support "черга 5 (підчерги 1, 2)" within a single queue.
-        if nums == ['5'] and m['sub'] and 'під' in m['sub']:
-            subs.update('5.' + n for n in list(subs) if '.' not in n)
-        relevant = {n for n in subs if n.startswith('5.')}
-        explicit.update(relevant)
-        if '5' in nums:
+        if nums == [parent] and m['sub'] and 'під' in m['sub']:
+            subs.update(parent + '.' + n for n in list(subs) if '.' not in n)
+        explicit.update(n for n in subs if n.startswith(parent + '.'))
+        if parent in nums:
             generic = True
-    return '5.2' in explicit or (generic and not explicit)
+    if '.' not in target:
+        return generic and not explicit
+    return target in explicit or (generic and not explicit)
 
 def selected_date(text, p):
     base = posted(p).date()
@@ -189,9 +193,9 @@ def clock(s):
 def stamp(day, minute):
     return datetime.combine(day, datetime.min.time(), KYIV) + timedelta(minutes=minute)
 
-def parse(p):
+def parse(p, target='5.2'):
     text = normalize(p['text'])
-    if not POWER.search(text) or not (matches_queue(text) or any(matches_queue(l) for l in text.splitlines())):
+    if not POWER.search(text) or not (matches_queue(text,target) or any(matches_queue(l,target) for l in text.splitlines())):
         # Multi-line lists may have explicit subqueues for another queue as well.
         return []
     # Separate self-contained lines with different queues and different intervals.
@@ -202,7 +206,7 @@ def parse(p):
         return []
     events = []
     for part in groups:
-        if not matches_queue(part):
+        if not matches_queue(part,target):
             continue
         day = selected_date(part,p) if len(groups)==1 else selected_date(QUEUE.sub(' ',text.splitlines()[0]) + '\n' + part,p)
         if abs((day-posted(p).date()).days)>7:
@@ -229,7 +233,7 @@ def parse(p):
             events.append((kind,at,None))
     return events
 
-def build(old, posts, now, last_seen):
+def build(old, posts, now, last_seen, target='5.2'):
     # Rebuild from source posts so edits/dedup are deterministic. Initial seed only
     # represents the three intervals from the supplied HTML until their posts arrive.
     by_id={p['id']:p for p in posts}
@@ -241,7 +245,7 @@ def build(old, posts, now, last_seen):
         if b<=a:b+=timedelta(days=1)
         sequence.append((int(s['post'].rsplit('/',1)[1]),None,[('outage',a,b)]))
     for p in posts:
-        events=parse(p)
+        events=parse(p,target)
         if events: sequence.append((p['id'],p,events))
     intervals=[]
     latest=old.get('seed_latest') if seed else None
@@ -317,11 +321,21 @@ def main():
     old=json.loads(args.file.read_text(encoding='utf-8'))
     now=datetime.now(KYIV)
     posts,last=collect(old,now)
-    result=build(old,posts,now,last)
+    # Preserve the original 5.2 seed during migration; all other queues
+    # start with verified channel posts only. Keep internal archive once.
+    old_queues=old.get('queues', {})
+    result={'schema':2,'checked':now.astimezone(timezone.utc).isoformat(timespec='seconds'),
+            'channel':URL,'posts':posts,'last_seen_id':last,'queues':{}}
+    for target in TARGETS:
+        previous=old_queues.get(target, old if target=='5.2' and not old_queues else {})
+        data=build(previous,posts,now,last,target)
+        result['queues'][target]={k:data[k] for k in ('latest','sure','seed','seed_latest')}
+    # Preserve the legacy frontend format for a safe rolling upgrade.
+    result.update({k:result['queues']['5.2'][k] for k in ('latest','sure')})
     temp=args.file.with_suffix('.tmp')
     temp.write_text(json.dumps(result,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
     temp.replace(args.file)
-    print(f'Checked {len(posts)} retained posts; {len(result["sure"])} outage windows.')
+    print(f'Checked {len(posts)} retained posts across {len(TARGETS)} queue selections.')
 
 if __name__=='__main__':
     try: main()

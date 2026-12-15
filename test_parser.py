@@ -21,6 +21,20 @@ class ParserTests(unittest.TestCase):
         }
         for text,expected in cases.items():
             with self.subTest(text=text): self.assertEqual(matches_queue(text),expected)
+    def test_all_queues(self):
+        text='Відключення черги 2 (підчерга 2.3) та черги 5 з 11:30 до 14:30'
+        p=post(text)
+        for q in ('2.3','5','5.1','5.2','5.3'):
+            self.assertEqual(len(parse(p,q)),1,q)
+        for q in ('2','2.1','2.2','4.4','6.1'):
+            self.assertFalse(parse(p,q),q)
+
+    def test_isolated_cancellation(self):
+        posts=[post('Відключення черги 5 з 11:30 до 14:30'),
+               post('Скасовано відключення підчерги 5.1 з 11:30 до 14:30',2)]
+        self.assertFalse(build({},posts,NOW,2,'5.1')['sure'])
+        self.assertEqual(len(build({},posts,NOW,2,'5.2')['sure']),1)
+
     def test_actual_sample(self):
         p=post('За інформацією АТ "Херсонобленерго" сьогодні, 14.12, планується відключення електроенергії черги 2 (підчерга 2.3) та черги 5 (підчерга 5.2). Орієнтовний час відключення: з 11:30 до 14:30.')
         [(kind,a,b)]=parse(p)
