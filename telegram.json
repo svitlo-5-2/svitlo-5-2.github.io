@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "checked": "2026-12-16T07:20:27+00:00",
+  "checked": "2026-12-16T07:30:26+00:00",
   "channel": "https://t.me/s/yaroslavshanko",
   "posts": [
     {
@@ -134,7 +134,7 @@
       "posted": "2026-12-16T06:57:58+00:00"
     }
   ],
-  "last_seen_id": 8568,
+  "last_seen_id": 8569,
   "queues": {
     "1": {
       "latest": null,
